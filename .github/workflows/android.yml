@@ -20,7 +20,9 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
+      # Android SDK уже установлен на ubuntu-latest (ANDROID_HOME)
+      - name: Check Android SDK
+        run: echo "ANDROID_HOME=$ANDROID_HOME" && ls "$ANDROID_HOME/platforms" | tail -5
 
       - uses: gradle/actions/setup-gradle@v4
         with:
