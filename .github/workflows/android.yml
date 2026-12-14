@@ -1,0 +1,60 @@
+name: Android APK
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Unit tests
+        run: gradle :app:testDebugUnitTest --stacktrace
+
+      - name: Build APK
+        run: gradle :app:assembleDebug --stacktrace
+
+      - name: Rename APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk MultiBoomAIStudio.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MultiBoomAIStudio-apk
+          path: MultiBoomAIStudio.apk
+
+      - name: Publish "latest" release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: MULTI BOOM AI Studio — последняя сборка
+          prerelease: true
+          make_latest: true
+          body: |
+            Автоматическая сборка из ветки main (коммит ${{ github.sha }}).
+            Установка: скачайте MultiBoomAIStudio.apk и откройте на Android (разрешите установку из этого источника).
+          files: MultiBoomAIStudio.apk
+
+      - name: Move "latest" tag to this commit
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          git tag -f latest
+          git push -f origin latest
